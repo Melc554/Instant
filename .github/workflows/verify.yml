@@ -28,6 +28,8 @@ jobs:
           curl -fsSL --retry 3 'https://github.com/Melc554/Instant/releases/download/v1.2.0/Instant-macOS-universal.zip' -o Instant.zip
           echo 'df71651e27f3d34861a448e5a672deaa9bc02b68744841faefaf1a336039b453  Instant.zip' | shasum -a 256 -c -
           unzip -q Instant.zip
-          lipo -verify_arch arm64 x86_64 Instant.app/Contents/MacOS/Instant
+          archs=$(lipo -archs Instant.app/Contents/MacOS/Instant)
+          echo "$archs" | grep -w arm64
+          echo "$archs" | grep -w x86_64
           codesign --verify --all-architectures --deep --strict Instant.app
           perl Instant.app/Contents/Resources/ExifTool/exiftool -config '' -ver
