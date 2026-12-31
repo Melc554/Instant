@@ -1,0 +1,33 @@
+name: Vérifier Instant 1.2
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify.yml'
+permissions: {}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier le téléchargement, les dates et le remplacement sur Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -fsSL --retry 3 'https://github.com/Melc554/Instant/releases/download/v1.2.0/Instant-Windows-x64.exe' -o Instant.exe
+          if ((Get-FileHash Instant.exe).Hash -ne '3a9b4f641cf2e7a8df7d453e0be7bde1b462f18c257971a4095383f90184f9e9') { throw 'Empreinte invalide' }
+          $test = Start-Process -FilePath '.\Instant.exe' -ArgumentList '--self-test' -Wait -PassThru -RedirectStandardError 'test.log'
+          Get-Content test.log
+          if ($test.ExitCode -ne 0) { throw 'Échec du test Windows' }
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier les deux architectures, la signature et le moteur macOS
+        run: |
+          curl -fsSL --retry 3 'https://github.com/Melc554/Instant/releases/download/v1.2.0/Instant-macOS-universal.zip' -o Instant.zip
+          echo 'df71651e27f3d34861a448e5a672deaa9bc02b68744841faefaf1a336039b453  Instant.zip' | shasum -a 256 -c -
+          unzip -q Instant.zip
+          lipo -verify_arch arm64 x86_64 Instant.app/Contents/MacOS/Instant
+          codesign --verify --all-architectures --deep --strict Instant.app
+          perl Instant.app/Contents/Resources/ExifTool/exiftool -config '' -ver
